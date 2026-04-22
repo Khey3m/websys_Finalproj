@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Track - Student List</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="page-shell">
+        <aside class="sidebar">
+            <div class="brand-card">
+                <h1>Student<br>Track</h1>
+                <p>Manage students with ease</p>
+            </div>
+            <ul class="nav-list">
+                <li><a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span>Dashboard</a></li>
+                <li><a href="register.html" class="nav-item"><span class="nav-icon">🧑‍🎓</span>Register Student</a></li>
+                <li><a href="studentlist.html" class="nav-item active"><span class="nav-icon">📋</span>Student List</a></li>
+                <li><a href="profile.html" class="nav-item"><span class="nav-icon">👤</span>Profile</a></li>
+                <li><a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span>Settings</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <section class="topbar">
+                <div class="topbar-left">
+                    <h2>Student List</h2>
+                    <p>Browse and manage all registered students.</p>
+                </div>
+                <div class="topbar-right">
+                    <div class="search-box">
+                        <input type="search" placeholder="Search Name">
+                        <button type="button">🔍</button>
+                    </div>
+                    <button class="icon-button">🔔</button>
+                    <button class="icon-button">👤</button>
+                </div>
+            </section>
+
+            <section class="dashboard-grid">
+                <div class="panel">
+                    <h3 class="panel-title">Student List</h3>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Course</th>
+                                    <th>Year</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>01</td>
+                                    <td>KRISHA DELA CRUZ</td>
+                                    <td>BSIT</td>
+                                    <td>2nd</td>
+                                    <td><span class="status-pill status-enrolled">ENROLLED</span></td>
+                                </tr>
+                                <tr>
+                                    <td>02</td>
+                                    <td>JAMES BOND</td>
+                                    <td>BSA</td>
+                                    <td>1st</td>
+                                    <td><span class="status-pill status-progress">IN-PROG.</span></td>
+                                </tr>
+                                <tr>
+                                    <td>03</td>
+                                    <td>DANICA DELA PENA</td>
+                                    <td>BSA</td>
+                                    <td>1st</td>
+                                    <td><span class="status-pill status-dropped">DROPPED</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <aside class="info-panel">
+                    <div class="profile-card">
+                        <div class="avatar">👤</div>
+                        <h3>James Bond</h3>
+                        <p>Course: BSA</p>
+                        <p>Year: 1st</p>
+                        <div class="detail-row">
+                            <div class="detail-item">ID: 02</div>
+                            <div class="detail-item">Status: In-Progress</div>
+                        </div>
+                        <button class="view-button">View</button>
+                    </div>
+                    <div class="small-card">
+                        <h3>Total Students</h3>
+                        <strong>3</strong>
+                    </div>
+                </aside>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

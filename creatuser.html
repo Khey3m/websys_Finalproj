@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Track - Create Account</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top center, #a7d8ff 0%, #d7edff 35%, #ffffff 100%);
+        }
+        .card {
+            width: min(420px, calc(100vw - 32px));
+            padding: 44px 32px 32px;
+            border-radius: 24px;
+            background: linear-gradient(180deg, #0c215e 0%, #3c5fc3 42%, #ffffff 100%);
+            box-shadow: 0 32px 60px rgba(17, 44, 112, 0.2);
+            color: #14203c;
+            text-align: center;
+        }
+        .brand {
+            margin: 0 0 32px;
+            font-size: 2.25rem;
+            font-weight: 700;
+            font-family: 'Brush Script MT', cursive;
+            line-height: 1;
+            color: #ffffff;
+            text-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+        }
+        .card p {
+            margin: 0 0 24px;
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.95rem;
+        }
+        .field {
+            width: 100%;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .field label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.82rem;
+            letter-spacing: 0.08em;
+            color: #0f234b;
+            text-transform: uppercase;
+        }
+        .field input {
+            width: 100%;
+            border: none;
+            border-radius: 999px;
+            padding: 16px 20px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.98);
+            color: #1c2638;
+            outline: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+        .field input {
+            width: 100%;
+            border: none;
+            border-radius: 999px;
+            padding: 16px 20px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.95);
+            color: #1c2638;
+            outline: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+        .field input:focus {
+            box-shadow: 0 0 0 4px rgba(176, 222, 255, 0.35);
+        }
+        .actions {
+            margin-top: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            align-items: center;
+        }
+        .btn {
+            width: 100%;
+            max-width: 240px;
+            padding: 14px 0;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #001f6b, #0046c6);
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 30px rgba(0, 73, 209, 0.22);
+        }
+        .secondary-link {
+            font-size: 0.88rem;
+            color: #000000;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .secondary-link:hover {
+            color: #333333;
+        }
+        .footer-note {
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: rgba(255, 255, 255, 0.72);
+        }
+    </style>
+    <script>
+        function createUser(event) {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            let users = JSON.parse(localStorage.getItem('users')) || [];
+            const existingUser = users.find(user => user.username === username);
+            if (existingUser) {
+                alert('Username already exists! Please choose a different username.');
+                return;
+            }
+
+            users.push({ username, email, password });
+            localStorage.setItem('users', JSON.stringify(users));
+
+            alert('Account created successfully! You can now login.');
+            window.location.href = 'login.html';
+        }
+    </script>
+</head>
+<body>
+    <section class="card">
+        <h1 class="brand">Student<br>Track</h1>
+        <p>Create your account and start tracking progress quickly.</p>
+
+        <form onsubmit="createUser(event)">
+            <div class="field">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required autocomplete="email">
+            </div>
+            <div class="field">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autocomplete="username">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required autocomplete="new-password">
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn">Create Account</button>
+                <a href="login.html" class="secondary-link">Already have an account? Log in</a>
+            </div>
+        </form>
+        <div class="footer-note">Secure local account storage for demo purposes.</div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Track - Profile</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="page-shell">
+        <aside class="sidebar">
+            <div class="brand-card">
+                <h1>Student<br>Track</h1>
+                <p>Manage students with ease</p>
+            </div>
+            <ul class="nav-list">
+                <li><a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span>Dashboard</a></li>
+                <li><a href="register.html" class="nav-item"><span class="nav-icon">🧑‍🎓</span>Register Student</a></li>
+                <li><a href="studentlist.html" class="nav-item"><span class="nav-icon">📋</span>Student List</a></li>
+                <li><a href="profile.html" class="nav-item active"><span class="nav-icon">👤</span>Profile</a></li>
+                <li><a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span>Settings</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <section class="topbar">
+                <div class="topbar-left">
+                    <h2>Profile</h2>
+                    <p>Review your administrator profile details.</p>
+                </div>
+                <div class="topbar-right">
+                    <div class="search-box">
+                        <input type="search" placeholder="Search ID">
+                        <button type="button">🔍</button>
+                    </div>
+                    <button class="icon-button">🔔</button>
+                    <button class="icon-button">👤</button>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h3 class="panel-title">Admin Profile</h3>
+                <div class="profile-panel">
+                    <div class="avatar-large">👤</div>
+                    <h3>Hello Kheirt</h3>
+                    <p>Manage Student now</p>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="admin-email">Email</label>
+                            <input id="admin-email" class="form-input" type="email" value="example@gmail.com">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="admin-username">Username</label>
+                            <input id="admin-username" class="form-input" type="text" value="Change user">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="admin-password">Password</label>
+                            <input id="admin-password" class="form-input" type="password" value="Change password">
+                        </div>
+                    </div>
+                    <div class="action-group">
+                        <button class="btn-secondary green" type="button">Save</button>
+                        <button class="btn-secondary black" type="button">Delete</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

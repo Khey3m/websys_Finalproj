@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Track - Settings</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="page-shell">
+        <aside class="sidebar">
+            <div class="brand-card">
+                <h1>Student<br>Track</h1>
+                <p>Manage students with ease</p>
+            </div>
+            <ul class="nav-list">
+                <li><a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span>Dashboard</a></li>
+                <li><a href="register.html" class="nav-item"><span class="nav-icon">🧑‍🎓</span>Register Student</a></li>
+                <li><a href="studentlist.html" class="nav-item"><span class="nav-icon">📋</span>Student List</a></li>
+                <li><a href="profile.html" class="nav-item"><span class="nav-icon">👤</span>Profile</a></li>
+                <li><a href="settings.html" class="nav-item active"><span class="nav-icon">⚙️</span>Settings</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <section class="topbar">
+                <div class="topbar-left">
+                    <h2>Settings</h2>
+                    <p>Update your account and preferences.</p>
+                </div>
+                <div class="topbar-right">
+                    <div class="search-box">
+                        <input type="search" placeholder="Search options">
+                        <button type="button">🔍</button>
+                    </div>
+                    <button class="icon-button">🔔</button>
+                    <button class="icon-button">👤</button>
+                </div>
+            </section>
+
+            <section class="form-panel">
+                <h2 class="panel-title">Settings</h2>
+                <div class="form-grid">
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="settings-email">Email</label>
+                            <input id="settings-email" class="form-input" type="email" value="example@gmail.com">
+                        </div>
+                    </div>
+                    <div class="form-row small">
+                        <div>
+                            <label class="form-label" for="settings-username">Username</label>
+                            <input id="settings-username" class="form-input" type="text" value="Change user">
+                        </div>
+                        <div>
+                            <label class="form-label" for="settings-password">Password</label>
+                            <input id="settings-password" class="form-input" type="password" value="Change password">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="settings-notes">Admin Notes</label>
+                            <textarea id="settings-notes" class="form-textarea" placeholder="Add notes or preferences"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <button class="button-primary" type="button">Save Settings</button>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Track - Register Student</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="page-shell">
+        <aside class="sidebar">
+            <div class="brand-card">
+                <h1>Student<br>Track</h1>
+                <p>Manage students with ease</p>
+            </div>
+            <ul class="nav-list">
+                <li><a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span>Dashboard</a></li>
+                <li><a href="register.html" class="nav-item active"><span class="nav-icon">🧑‍🎓</span>Register Student</a></li>
+                <li><a href="studentlist.html" class="nav-item"><span class="nav-icon">📋</span>Student List</a></li>
+                <li><a href="profile.html" class="nav-item"><span class="nav-icon">👤</span>Profile</a></li>
+                <li><a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span>Settings</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <section class="topbar">
+                <div class="topbar-left">
+                    <h2>Welcome Back</h2>
+                    <p>Complete the registration form to add a new student.</p>
+                </div>
+                <div class="topbar-right">
+                    <div class="search-box">
+                        <input type="search" placeholder="Search student">
+                        <button type="button">🔍</button>
+                    </div>
+                    <button class="icon-button">🔔</button>
+                    <button class="icon-button">👤</button>
+                </div>
+            </section>
+
+            <section class="form-panel">
+                <h2 class="panel-title">Registration Form</h2>
+                <div class="form-grid">
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="student-name">Name</label>
+                            <input id="student-name" class="form-input" type="text" placeholder="Enter student name">
+                        </div>
+                    </div>
+                    <div class="form-row small">
+                        <div>
+                            <label class="form-label" for="birth-date">Birth Date</label>
+                            <input id="birth-date" class="form-input" type="date">
+                        </div>
+                        <div>
+                            <label class="form-label" for="age">Age</label>
+                            <input id="age" class="form-input" type="number" placeholder="Age">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label class="form-label" for="sex">Sex</label>
+                            <input id="sex" class="form-input" type="text" placeholder="Male/Female">
+                        </div>
+                        <div>
+                            <label class="form-label" for="civil-status">Civil Status</label>
+                            <input id="civil-status" class="form-input" type="text" placeholder="Single">
+                        </div>
+                        <div>
+                            <label class="form-label" for="nationality">Nationality</label>
+                            <input id="nationality" class="form-input" type="text" placeholder="Country">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="address">Address</label>
+                            <input id="address" class="form-input" type="text" placeholder="Enter address">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="contact">Contact No.</label>
+                            <input id="contact" class="form-input" type="tel" placeholder="Enter contact number">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="student-id">Student ID</label>
+                            <input id="student-id" class="form-input" type="text" placeholder="2025-0001">
+                        </div>
+                    </div>
+                    <div class="form-row small">
+                        <div>
+                            <label class="form-label" for="course">Course</label>
+                            <input id="course" class="form-input" type="text" placeholder="BSA, BSIT, etc.">
+                        </div>
+                        <div>
+                            <label class="form-label" for="year">Year</label>
+                            <input id="year" class="form-input" type="text" placeholder="1st">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="status">Status</label>
+                            <input id="status" class="form-input" type="text" placeholder="Enrolled / In-Progress">
+                        </div>
+                    </div>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="bio">Bio</label>
+                            <textarea id="bio" class="form-textarea" placeholder="Add a short bio"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <button class="button-primary" type="button">Add Student</button>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
