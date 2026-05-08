@@ -1,0 +1,11 @@
+# Uploads directory for student documents
+/uploads/
+uploads/
+
+# Database config
+db.php
+
+# System files
+.DS_Store
+Thumbs.db
+*.log

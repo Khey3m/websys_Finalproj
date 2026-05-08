@@ -1,16 +1,103 @@
+<?php
+session_start();
+require 'db.php';
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit();
+}
+
+$message = '';
+$message_type = ''; // 'success' or 'error'
+
+// Load current user
+$user = null;
+$u = $conn->prepare('SELECT id, username, email, password FROM users WHERE id = ?');
+$u->bind_param('i', $_SESSION['user_id']);
+if ($u->execute()) {
+    $user = $u->get_result()->fetch_assoc();
+}
+$u->close();
+
+// Save settings (username, email)
+if (isset($_POST['save_settings'])) {
+    $new_user = sanitize_input($_POST['username'] ?? '');
+    $new_email = sanitize_input($_POST['email'] ?? '');
+    if ($new_user === '' || $new_email === '') {
+        $message = 'Username and email cannot be empty.';
+        $message_type = 'error';
+    } elseif (!validate_email($new_email)) {
+        $message = 'Please enter a valid email address.';
+        $message_type = 'error';
+    } elseif (strlen($new_user) < 3) {
+        $message = 'Username must be at least 3 characters.';
+        $message_type = 'error';
+    } else {
+        $q = $conn->prepare('UPDATE users SET username = ?, email = ? WHERE id = ?');
+        $q->bind_param('ssi', $new_user, $new_email, $_SESSION['user_id']);
+        if ($q->execute()) {
+            $message = 'Settings saved successfully.';
+            $message_type = 'success';
+            $_SESSION['username'] = $new_user; // update session
+            $user['username'] = $new_user;
+            $user['email'] = $new_email;
+        } else {
+            $message = 'Error saving settings.';
+            $message_type = 'error';
+        }
+        $q->close();
+    }
+}
+
+// Change password
+if (isset($_POST['change_password'])) {
+    $current_password = $_POST['current_password'] ?? '';
+    $new_password = $_POST['new_password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+    
+    // Validate current password
+    if (empty($current_password) || empty($new_password) || empty($confirm_password)) {
+        $message = 'All password fields are required.';
+        $message_type = 'error';
+    } elseif (!password_verify($current_password, $user['password'])) {
+        $message = 'Current password is incorrect.';
+        $message_type = 'error';
+    } elseif (strlen($new_password) < 8) {
+        $message = 'New password must be at least 8 characters.';
+        $message_type = 'error';
+    } elseif (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/', $new_password)) {
+        $message = 'Password must contain uppercase, lowercase, number, and special character (!@#$%^&*).';
+        $message_type = 'error';
+    } elseif ($new_password !== $confirm_password) {
+        $message = 'New password and confirm password do not match.';
+        $message_type = 'error';
+    } else {
+        // Update password
+        $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+        $q = $conn->prepare('UPDATE users SET password = ? WHERE id = ?');
+        $q->bind_param('si', $hashed_password, $_SESSION['user_id']);
+        if ($q->execute()) {
+            $message = 'Password changed successfully.';
+            $message_type = 'success';
+        } else {
+            $message = 'Error changing password.';
+            $message_type = 'error';
+        }
+        $q->close();
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Track - Student List</title>
+    <title>Student Track - Settings</title>
+    <link rel="stylesheet" href="style.css">
     <style>
         :root {
             --bg-start: #a7d8ff;
             --bg-middle: #d7edff;
             --bg-end: #ffffff;
-            --sidebar-start: #122477;
-            --sidebar-end: #5c6bdf;
             --card-bg: rgba(255, 255, 255, 0.95);
             --card-border: rgba(0, 0, 0, 0.09);
             --text-dark: #111827;
@@ -18,10 +105,7 @@
             --accent: #3e4ce5;
             --accent-soft: rgba(62, 76, 229, 0.14);
         }
-
-        * {
-            box-sizing: border-box;
-        }
+        
 
         html, body {
             margin: 0;
@@ -31,27 +115,6 @@
             color: var(--text-dark);
         }
 
-        body {
-            padding: 24px;
-        }
-
-        .page-shell {
-            display: grid;
-            grid-template-columns: 280px 1fr;
-            gap: 24px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .sidebar {
-            background: linear-gradient(180deg, var(--sidebar-start), #4e5bd8 42%, #eef0ff 100%);
-            border-radius: 28px;
-            padding: 28px 18px 24px;
-            box-shadow: 0 32px 60px rgba(17, 44, 112, 0.14);
-            display: flex;
-            flex-direction: column;
-            min-height: calc(100vh - 48px);
-        }
 
         .brand-card {
             text-align: center;
@@ -77,42 +140,7 @@
             opacity: 0.9;
         }
 
-        .nav-list {
-            list-style: none;
-            margin: 0;
-            padding: 8px 4px;
-            flex: 1;
-        }
 
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 12px;
-            padding: 14px 16px;
-            border-radius: 18px;
-            color: #111827;
-            text-decoration: none;
-            background: rgba(255, 255, 255, 0.72);
-            transition: background 0.2s ease;
-            font-weight: 600;
-        }
-
-        .nav-item:hover,
-        .nav-item.active {
-            background: rgba(255, 255, 255, 1);
-        }
-
-        .nav-icon {
-            width: 38px;
-            height: 38px;
-            border-radius: 14px;
-            display: grid;
-            place-items: center;
-            background: rgba(63, 88, 232, 0.14);
-            color: var(--accent);
-            font-size: 1.1rem;
-        }
 
         .main-content {
             display: flex;
@@ -223,12 +251,12 @@
         }
 
         .panel {
-            background: var(--card-bg);
+           background: var(--card-bg);
             border: 1px solid var(--card-border);
             border-radius: 34px;
             padding: 28px;
             box-shadow: 0 20px 40px rgba(17, 44, 112, 0.08);
-        }
+        } 
 
         .panel-title {
             margin: 0 0 20px;
@@ -238,9 +266,7 @@
             color: var(--text-dark);
         }
 
-        .table-wrap {
-            overflow-x: auto;
-        }
+
 
         .data-table {
             width: 100%;
@@ -328,10 +354,7 @@
             box-shadow: 0 20px 30px rgba(62, 76, 229, 0.18);
         }
 
-        .info-panel {
-            display: grid;
-            gap: 18px;
-        }
+   
 
         .profile-card {
             background: linear-gradient(180deg, #e8e8ff 0%, #f8f9ff 100%);
@@ -506,9 +529,6 @@
             .page-shell {
                 grid-template-columns: 1fr;
             }
-            .sidebar {
-                min-height: auto;
-            }
             .dashboard-grid,
             .form-row,
             .form-row.small {
@@ -516,97 +536,81 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/common.css">
 </head>
 <body>
-    <div class="page-shell">
-        <aside class="sidebar">
-            <div class="brand-card">
-                <h1>Student<br>Track</h1>
-                <p>Manage students with ease</p>
-            </div>
-            <ul class="nav-list">
-                <li><a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span>Dashboard</a></li>
-                <li><a href="register.html" class="nav-item"><span class="nav-icon">🧑‍🎓</span>Register Student</a></li>
-                <li><a href="studentlist.html" class="nav-item active"><span class="nav-icon">📋</span>Student List</a></li>
-                <li><a href="profile.html" class="nav-item"><span class="nav-icon">👤</span>Profile</a></li>
-                <li><a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span>Settings</a></li>
-            </ul>
-        </aside>
+        <?php include 'sidebar.php'; ?>
 
         <main class="main-content">
             <section class="topbar">
                 <div class="topbar-left">
-                    <h2>Student List</h2>
-                    <p>Browse and manage all registered students.</p>
+                    <h2>Settings</h2>
+                    <p>Update your account and preferences.</p>
                 </div>
-                <div class="topbar-right">
+                <!-- topbar controls -->
                     <div class="search-box">
-                        <input type="search" placeholder="Search Name">
+                        <input type="search" placeholder="Search options">
                         <button type="button">🔍</button>
                     </div>
-                    <button class="icon-button">🔔</button>
-                    <button class="icon-button">👤</button>
                 </div>
             </section>
 
-            <section class="dashboard-grid">
-                <div class="panel">
-                    <h3 class="panel-title">Student List</h3>
-                    <div class="table-wrap">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Course</th>
-                                    <th>Year</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>01</td>
-                                    <td>KRISHA DELA CRUZ</td>
-                                    <td>BSIT</td>
-                                    <td>2nd</td>
-                                    <td><span class="status-pill status-enrolled">ENROLLED</span></td>
-                                </tr>
-                                <tr>
-                                    <td>02</td>
-                                    <td>JAMES BOND</td>
-                                    <td>BSA</td>
-                                    <td>1st</td>
-                                    <td><span class="status-pill status-progress">IN-PROG.</span></td>
-                                </tr>
-                                <tr>
-                                    <td>03</td>
-                                    <td>DANICA DELA PENA</td>
-                                    <td>BSA</td>
-                                    <td>1st</td>
-                                    <td><span class="status-pill status-dropped">DROPPED</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
+            <section class="form-panel">
+                <h2 class="panel-title">Settings</h2>
+                <?php if($message): ?>
+                    <div style="padding:12px 16px;border-radius:8px;margin:8px 0;<?php echo $message_type==='success'?'background:#d1fae5;color:#065f46;':'background:#fee2e2;color:#991b1b;'; ?>">
+                        <?php echo htmlspecialchars($message); ?>
                     </div>
-                </div>
-
-                <aside class="info-panel">
-                    <div class="profile-card">
-                        <div class="avatar">👤</div>
-                        <h3>James Bond</h3>
-                        <p>Course: BSA</p>
-                        <p>Year: 1st</p>
-                        <div class="detail-row">
-                            <div class="detail-item">ID: 02</div>
-                            <div class="detail-item">Status: In-Progress</div>
+                <?php endif; ?>
+                <form method="POST" class="form-grid" style="max-width:760px">
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="settings-email">Email</label>
+                            <input id="settings-email" name="email" class="form-input" type="email" value="<?php echo htmlspecialchars($user['email'] ?? ''); ?>">
                         </div>
-                        <button class="view-button">View</button>
                     </div>
-                    <div class="small-card">
-                        <h3>Total Students</h3>
-                        <strong>3</strong>
+                    <div class="form-row small">
+                        <div>
+                            <label class="form-label" for="settings-username">Username</label>
+                            <input id="settings-username" name="username" class="form-input" type="text" value="<?php echo htmlspecialchars($user['username'] ?? ''); ?>">
+                        </div>
                     </div>
-                </aside>
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="settings-notes">Admin Notes</label>
+                            <textarea id="settings-notes" class="form-textarea" placeholder="Add notes or preferences"></textarea>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px">
+                        <button class="button-primary" type="submit" name="save_settings">Save Settings</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Password Change Section -->
+            <section class="form-panel" style="margin-top:24px">
+                <h2 class="panel-title">Change Password</h2>
+                <form method="POST" class="form-grid" style="max-width:760px">
+                    <div class="form-row single">
+                        <div>
+                            <label class="form-label" for="current-password">Current Password</label>
+                            <input id="current-password" name="current_password" class="form-input" type="password" placeholder="Enter current password" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label class="form-label" for="new-password">New Password</label>
+                            <input id="new-password" name="new_password" class="form-input" type="password" placeholder="Enter new password (min 6 characters)" required>
+                        </div>
+                        <div>
+                            <label class="form-label" for="confirm-password">Confirm Password</label>
+                            <input id="confirm-password" name="confirm_password" class="form-input" type="password" placeholder="Re-enter new password" required>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px">
+                        <button class="button-primary" type="submit" name="change_password">Change Password</button>
+                    </div>
+                </form>
             </section>
         </main>
     </div>
