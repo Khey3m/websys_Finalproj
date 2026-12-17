@@ -2,6 +2,8 @@
 
 A PHP/MySQL academic student management application by Kheirt Michael Sumael. Users manage their own student records, enrollment statistics, private documents, and exports.
 
+This branch also supports a Supabase PostgreSQL deployment with database-backed sessions and private documents. See [the separate-project deployment guide](docs/SUPABASE_DEPLOYMENT.md). The root Dockerfile serves the original PHP application on Vercel's Container runtime.
+
 ## Local fictional demo
 
 Requires PHP 8.2+ with mysqli/fileinfo and MariaDB binaries. The Windows launcher uses an existing XAMPP installation at C:\\xampp; use -XamppRoot for another location.

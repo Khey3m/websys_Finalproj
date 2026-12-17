@@ -109,7 +109,7 @@ class DemoChecks(unittest.TestCase):
         link=next(html.unescape(link) for link in re.findall(r'href="(download_document.php[^\"]+)"',profile) if filename in link)
         self.assertEqual(self.client.request('/'+link)[1],content.decode())
         stored_name=urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)['file'][0]
-        self.assertEqual(self.client.request('/.private/student_docs/student_1/'+stored_name)[0],404)
+        self.assertIn(self.client.request('/.private/student_docs/student_1/'+stored_name)[0],(403,404))
         code,_=self.client.multipart('/profile.php?id=4',{'student_id':'4','csrf_token':self.token},filename,content)
         self.assertEqual(code,403)
         code,body=self.client.multipart('/profile.php?id=1',fields,'invalid.pdf',b'<?php echo "invalid"; ?>')
