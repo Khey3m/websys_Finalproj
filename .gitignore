@@ -3,9 +3,16 @@
 uploads/
 
 # Database config
-db.php
+/config/database.local.php
+/.private/
+/.portfolio-demo/
+/TestResults/
 
 # System files
 .DS_Store
 Thumbs.db
 *.log
+__pycache__/
+*.pyc
+.env
+.env.*

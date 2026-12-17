@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/bootstrap.php';
 require 'db.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -25,7 +25,7 @@ if ($verify_stmt->get_result()->num_rows === 0) {
 }
 $verify_stmt->close();
 
-$filepath = 'uploads/student_docs/student_' . $student_id . '/' . $filename;
+$filepath = private_documents_path($student_id) . '/' . $filename;
 
 // Check if file exists
 if (!file_exists($filepath) || !is_file($filepath)) {
@@ -35,8 +35,8 @@ if (!file_exists($filepath) || !is_file($filepath)) {
 
 // Security: verify file is within allowed directory
 $realpath = realpath($filepath);
-$allowed_dir = realpath('uploads/student_docs/student_' . $student_id);
-if ($realpath === false || strpos($realpath, $allowed_dir) !== 0) {
+$allowed_dir = realpath(private_documents_path($student_id));
+if ($realpath === false || $allowed_dir === false || !str_starts_with($realpath, $allowed_dir . DIRECTORY_SEPARATOR)) {
     http_response_code(403);
     exit('Access denied');
 }

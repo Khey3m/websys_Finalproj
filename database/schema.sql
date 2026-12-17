@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS users (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(80) NOT NULL UNIQUE,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS students (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    student_no VARCHAR(40) NOT NULL,
+    lastname VARCHAR(100) NOT NULL DEFAULT '',
+    firstname VARCHAR(100) NOT NULL DEFAULT '',
+    middle_initial VARCHAR(20) NOT NULL DEFAULT '',
+    fullname VARCHAR(240) NOT NULL,
+    email VARCHAR(254) NOT NULL DEFAULT '',
+    birthdate DATE DEFAULT NULL,
+    age TINYINT UNSIGNED NOT NULL,
+    sex VARCHAR(30) NOT NULL DEFAULT '',
+    civil_status VARCHAR(40) NOT NULL DEFAULT '',
+    nationality VARCHAR(80) NOT NULL DEFAULT '',
+    address VARCHAR(500) NOT NULL DEFAULT '',
+    contact_no VARCHAR(30) NOT NULL DEFAULT '',
+    course VARCHAR(160) NOT NULL,
+    year VARCHAR(40) NOT NULL,
+    status VARCHAR(40) NOT NULL,
+    bio TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_student_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_owner_student_number (user_id, student_no),
+    KEY ix_owner_name (user_id, fullname)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

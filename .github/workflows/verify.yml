@@ -1,0 +1,44 @@
+name: Verify Student Track
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          MARIADB_DATABASE: student_track_portfolio_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      STUDENT_TRACK_DB_HOST: 127.0.0.1
+      STUDENT_TRACK_DB_PORT: '3306'
+      STUDENT_TRACK_DB_NAME: student_track_portfolio_ci
+      STUDENT_TRACK_DB_USER: root
+      STUDENT_TRACK_DB_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      STUDENT_TRACK_DEMO: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check PHP runtime and syntax
+        run: |
+          php -v
+          php -r 'exit(extension_loaded("mysqli") && extension_loaded("fileinfo") ? 0 : 1);'
+          find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n 1 php -l
+      - name: Create fictional schema and records
+        run: php tools/setup-demo.php
+      - name: Verify real HTTP behavior
+        run: |
+          php -S 127.0.0.1:4182 router.php > /tmp/student-track.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4182/login.php > /dev/null; then break; fi
+            sleep 1
+          done
+          python3 tests/http-smoke.py

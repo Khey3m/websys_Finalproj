@@ -1,6 +1,8 @@
 <?php
 // Initialize the session
-session_start();
+require_once __DIR__ . '/bootstrap.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); header('Allow: POST'); exit('Use the sign-out button.'); }
 
 // 1. Unset all of the session variables
 $_SESSION = array();

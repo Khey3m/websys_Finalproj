@@ -5,8 +5,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
 
 <style>
 /* Sidebar and Layout CSS */
-:root { 
-    --sidebar-width: 260px; 
+:root {
+    --sidebar-width: 260px;
     --sidebar-color: #122477;
     --accent: #3e4ce5;
 }
@@ -87,7 +87,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
     width: 80px;
 }
 
-.sidebar.minimized .brand-text, 
+.sidebar.minimized .brand-text,
 .sidebar.minimized .nav-text {
     display: none;
 }
@@ -108,14 +108,14 @@ $current_page = basename($_SERVER['PHP_SELF']);
 }
 
 /* Mobile Toggle */
-.menu-toggle { 
-    display: none; 
-    padding: 10px; 
-    background: #122477; 
-    color: white; 
-    border: none; 
-    cursor: pointer; 
-    width: 100%; 
+.menu-toggle {
+    display: none;
+    padding: 10px;
+    background: #122477;
+    color: white;
+    border: none;
+    cursor: pointer;
+    width: 100%;
 }
 
 @media (max-width: 768px) {
@@ -166,7 +166,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
     function toggleMinimize() {
         const sidebar = document.getElementById('sidebar');
         const mainContent = document.querySelector('.main-content');
-        
+
         sidebar.classList.toggle('minimized');
 
         if (mainContent) {
