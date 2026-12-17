@@ -1,11 +1,11 @@
 <?php
-session_start();
+require_once __DIR__ . '/bootstrap.php';
 require 'db.php';
 
 if (isset($_POST['login'])) {
     $username = sanitize_input($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
-    
+
     // Validate inputs
     if (empty($username) || empty($password)) {
         echo "<script>alert('Username and password are required!');</script>";
@@ -18,15 +18,16 @@ if (isset($_POST['login'])) {
         if ($result->num_rows > 0) {
             $user = $result->fetch_assoc();
             if (password_verify($password, $user['password'])) {
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['username'] = $username;
                 header("Location: dashboard.php");
                 exit();
             } else {
-                echo "<script>alert('Incorrect password!');</script>";
+                echo "<script>alert('Username or password is incorrect.');</script>";
             }
         } else {
-            echo "<script>alert('User not found!');</script>";
+            echo "<script>alert('Username or password is incorrect.');</script>";
         }
         $stmt->close();
     }
@@ -77,7 +78,7 @@ if (isset($_POST['login'])) {
 
         .form-group { margin-bottom: 20px; text-align: left; }
         .form-label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; font-size: 14px; }
-        
+
         .form-input {
             width: 100%;
             padding: 12px 16px;
@@ -115,6 +116,8 @@ if (isset($_POST['login'])) {
         .secondary-link { font-size: 14px; color: var(--accent-blue); text-decoration: none; font-weight: 600; }
         .secondary-link:hover { text-decoration: underline; }
     </style>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
 
@@ -123,8 +126,11 @@ if (isset($_POST['login'])) {
             <h1>Student<span class="track-part">Track</span></h1>
         </div>
         <p>Sign in to continue to your student tracking dashboard.</p>
-        
-        <form method="POST" action="login.php">
+        <?php if (getenv('STUDENT_TRACK_PUBLIC_DEMO') === '1'): ?>
+        <p><strong>Fictional portfolio demo</strong><br>Username: <code>reviewer</code><br>Password: <code>PortfolioDemo!42</code><br>Use fictional records and sample documents only. This is a shared demo workspace.</p>
+        <?php endif; ?>
+
+        <form method="POST" action="login.php"><?php echo csrf_field(); ?>
             <div class="form-group">
                 <label class="form-label" for="username">Username</label>
                 <input type="text" id="username" name="username" class="form-input" required>
@@ -139,7 +145,11 @@ if (isset($_POST['login'])) {
         </form>
 
         <div class="actions">
+            <?php if (getenv('STUDENT_TRACK_PUBLIC_DEMO') !== '1'): ?>
             <a href="creatuser.php" class="secondary-link">Create an account</a>
+            <?php else: ?>
+            <p>Account settings are read-only in this demo.</p>
+            <?php endif; ?>
         </div>
     </div>
 

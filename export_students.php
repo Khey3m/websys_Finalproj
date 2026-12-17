@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/bootstrap.php';
 require 'db.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -11,6 +11,10 @@ if (!isset($_SESSION['user_id'])) {
 $filter_type = $_GET['filter_type'] ?? 'all'; // all, year, course, status
 $filter_value = $_GET['filter_value'] ?? '';
 $export_format = $_GET['format'] ?? 'csv'; // csv, excel, pdf
+if (!in_array($filter_type, ['all','year','course','status'], true) || !is_string($filter_value) || !in_array($export_format, ['csv','excel','pdf'], true)) {
+    http_response_code(400);
+    exit('Invalid export options.');
+}
 
 // Build query based on filters
 $query = "SELECT student_no, fullname, email, birthdate, age, sex, civil_status, nationality, address, contact_no, course, year, status FROM students WHERE user_id = ?";
@@ -63,24 +67,24 @@ function exportCSV($students, $filter_type, $filter_value) {
     $filename = 'students_export_' . date('Y-m-d_H-i-s') . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename=' . $filename);
-    
+
     $output = fopen('php://output', 'w');
-    
+
     // Add BOM for UTF-8
     fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
-    
+
     // Add filter info as comment
     if ($filter_type !== 'all') {
-        fputcsv($output, ['Filter: ' . ucfirst($filter_type) . ' = ' . $filter_value]);
+        fputcsv($output, [csv_cell('Filter: ' . ucfirst($filter_type) . ' = ' . $filter_value)]);
         fputcsv($output, []);
     }
-    
+
     // Header row
     fputcsv($output, ['Student ID', 'Full Name', 'Email', 'Birthdate', 'Age', 'Sex', 'Civil Status', 'Nationality', 'Address', 'Contact', 'Course', 'Year', 'Status']);
-    
+
     // Data rows
     foreach ($students as $student) {
-        fputcsv($output, [
+        fputcsv($output, array_map('csv_cell', [
             $student['student_no'],
             $student['fullname'],
             $student['email'],
@@ -94,44 +98,44 @@ function exportCSV($students, $filter_type, $filter_value) {
             $student['course'],
             $student['year'],
             $student['status']
-        ]);
+        ]));
     }
-    
+
     fclose($output);
     exit();
 }
 
 function exportExcel($students, $filter_type, $filter_value) {
-    $filename = 'students_export_' . date('Y-m-d_H-i-s') . '.xlsx';
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    $filename = 'students_export_' . date('Y-m-d_H-i-s') . '.xml';
+    header('Content-Type: application/xml; charset=utf-8');
     header('Content-Disposition: attachment; filename=' . $filename);
-    
+
     // Create XML for Excel
     $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     $xml .= '<?mso-application progid="Excel.Sheet"?>' . "\n";
     $xml .= '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">' . "\n";
     $xml .= '<Worksheet ss:Name="Students">' . "\n";
     $xml .= '<Table>' . "\n";
-    
+
     $row = 1;
-    
+
     // Add filter info
     if ($filter_type !== 'all') {
-        $xml .= '<Row ss:Index="' . $row . '"><Cell><Data ss:Type="String">Filter: ' . ucfirst($filter_type) . ' = ' . $filter_value . '</Data></Cell></Row>' . "\n";
+        $xml .= '<Row ss:Index="' . $row . '"><Cell><Data ss:Type="String">Filter: ' . ucfirst($filter_type) . ' = ' . htmlspecialchars($filter_value, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</Data></Cell></Row>' . "\n";
         $row++;
         $xml .= '<Row ss:Index="' . $row . '"></Row>' . "\n";
         $row++;
     }
-    
+
     // Headers
     $xml .= '<Row ss:Index="' . $row . '">' . "\n";
     $headers = ['Student ID', 'Full Name', 'Email', 'Birthdate', 'Age', 'Sex', 'Civil Status', 'Nationality', 'Address', 'Contact', 'Course', 'Year', 'Status'];
     foreach ($headers as $header) {
-        $xml .= '<Cell ss:StyleID="header"><Data ss:Type="String">' . htmlspecialchars($header) . '</Data></Cell>' . "\n";
+        $xml .= '<Cell><Data ss:Type="String">' . htmlspecialchars($header) . '</Data></Cell>' . "\n";
     }
     $xml .= '</Row>' . "\n";
     $row++;
-    
+
     // Data rows
     foreach ($students as $student) {
         $xml .= '<Row ss:Index="' . $row . '">' . "\n";
@@ -151,11 +155,11 @@ function exportExcel($students, $filter_type, $filter_value) {
         $xml .= '</Row>' . "\n";
         $row++;
     }
-    
+
     $xml .= '</Table>' . "\n";
     $xml .= '</Worksheet>' . "\n";
     $xml .= '</Workbook>';
-    
+
     echo $xml;
     exit();
 }
@@ -165,20 +169,20 @@ function exportPDF($students, $filter_type, $filter_value) {
     $filename = 'students_export_' . date('Y-m-d_H-i-s') . '.txt';
     header('Content-Type: text/plain; charset=utf-8');
     header('Content-Disposition: attachment; filename=' . $filename);
-    
+
     $content = "STUDENT EXPORT REPORT\n";
     $content .= "Generated: " . date('Y-m-d H:i:s') . "\n";
     $content .= str_repeat("=", 100) . "\n\n";
-    
+
     if ($filter_type !== 'all') {
         $content .= "Filter: " . ucfirst($filter_type) . " = " . $filter_value . "\n";
         $content .= str_repeat("-", 100) . "\n\n";
     }
-    
-    $content .= sprintf("%-12s %-30s %-30s %-12s %-3s %-15s %-15s\n", 
+
+    $content .= sprintf("%-12s %-30s %-30s %-12s %-3s %-15s %-15s\n",
         'Student ID', 'Name', 'Email', 'Birthdate', 'Age', 'Course', 'Status');
     $content .= str_repeat("-", 100) . "\n";
-    
+
     foreach ($students as $student) {
         $content .= sprintf("%-12s %-30s %-30s %-12s %-3s %-15s %-15s\n",
             substr($student['student_no'], 0, 12),
@@ -190,11 +194,13 @@ function exportPDF($students, $filter_type, $filter_value) {
             substr($student['status'], 0, 15)
         );
     }
-    
+
     $content .= "\n" . str_repeat("=", 100) . "\n";
     $content .= "Total Records: " . count($students) . "\n";
-    
+
     echo $content;
     exit();
 }
 ?>
+
+<?php function csv_cell($value) { $value = (string)$value; return preg_match('/^[\s]*[=+@\-]/u', $value) ? "'" . $value : $value; } ?>

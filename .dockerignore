@@ -1,0 +1,8 @@
+.git
+.private
+.portfolio-demo
+.env*
+TestResults
+*.log
+__pycache__
+*.zip

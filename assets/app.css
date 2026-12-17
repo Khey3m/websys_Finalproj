@@ -1,0 +1,57 @@
+/* Shared refinement layer for the existing academic application. */
+:root { --sidebar-width: 240px; --accent: #253f94; }
+body { background: #f2f4f8 !important; color: #17243d; font-family: 'Segoe UI', sans-serif; }
+a, button, input, select, textarea { touch-action: manipulation; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #a27916; outline-offset: 3px; }
+.sidebar { width: 240px !important; background: #172b57 !important; padding: 25px 16px !important; box-shadow: none !important; }
+.sidebar .brand { font-family: inherit !important; font-size: 21px; }
+.sidebar .nav-item { border-radius: 7px; }
+.sidebar .nav-item, .sidebar .nav-text { color: #f2f5ff !important; font-weight: 500 !important; }
+.sidebar .nav-item:hover { color: white !important; }
+.sidebar .nav-item.active { background: #ffffff20; box-shadow: none; }
+.main-content { margin-left: 240px !important; width: calc(100% - 240px) !important; min-width: 0; padding: 32px !important; }
+.student-layout > *, .list-panel, .panel, .table-wrap { min-width: 0; }
+.topbar-right { max-width: 100%; min-width: 0; }
+.topbar-right input { width: 100%; min-width: 0; }
+.search-box { min-width: 0 !important; max-width: 100%; }
+.main-content > header, .topbar, .top-bar { background: white !important; border: 1px solid #dce1eb; box-shadow: none !important; border-radius: 12px !important; gap: 16px; flex-wrap: wrap; }
+.card, .profile-container, .table-container, .form-panel, .table-card, .profile-panel { border: 1px solid #dce1eb; box-shadow: none !important; border-radius: 12px !important; min-width: 0; }
+.stat-card { box-shadow: none !important; border: 1px solid #dce1eb; border-radius: 10px !important; }
+.btn-logout { background: #172b57 !important; color: white !important; padding: 10px 16px; border-radius: 7px; border: 0; font: inherit; cursor: pointer; }
+.topbar-right form, .top-bar form { margin: 0; }
+.demo-notice { margin: 0 0 20px; padding: 10px 14px; border: 1px solid #e6d6a4; border-radius: 6px; background: #fff7df; color: #654d10; font-size: 13px; }
+.auth-card { border: 1px solid #dce1eb; box-shadow: none !important; border-radius: 14px !important; }
+input, select, textarea { max-width: 100%; }
+.table-container, .table-wrapper { overflow-x: auto; }
+.data-table, .styled-table { min-width: 560px; }
+.table-container table { min-width: 620px; }
+.export-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+.export-buttons button { background: #172b57; color: white; padding: 9px 15px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; }
+.menu-toggle { font: inherit; }
+.menu-toggle[aria-expanded='true'] { background: #253f94; }
+.sidebar-close { display: none; }
+@media(max-width: 1100px) { .student-layout { grid-template-columns: minmax(0,1fr) !important; } }
+@media(max-width: 900px) {
+ .main-content { padding: 22px !important; }
+ .stats-container { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+ .content-grid { grid-template-columns: 1fr !important; }
+}
+@media(max-width: 768px) {
+ body { display: block !important; }
+ .main-content { width: 100% !important; margin-left: 0 !important; padding: 18px !important; }
+ .menu-toggle { display: block !important; min-height: 48px; position: sticky; top: 0; z-index: 900; padding: 12px 18px; border: 0; text-align: left; background: #172b57; color: white; }
+ .sidebar { left: -250px !important; width: 240px !important; visibility: hidden; }
+ .sidebar.show { left: 0 !important; visibility: visible; }
+ .sidebar.minimized .nav-text, .sidebar.minimized .brand-text { display: inline !important; }
+ .sidebar.minimized .nav-item, .sidebar.minimized .brand { justify-content: start !important; }
+ .sidebar-close { display: block; margin: 0 0 18px; border: 1px solid #ffffff50; border-radius: 5px; padding: 8px 12px; background: none; color: white; }
+ .form-grid { grid-template-columns: 1fr !important; }
+ .section-title, .form-full, .form-row { grid-column: 1 / -1 !important; }
+ .card, .profile-container { padding: 22px !important; margin: 0 0 20px !important; }
+ .profile-header { flex-wrap: wrap; gap: 20px; }
+ .profile-info-grid { grid-template-columns: 1fr !important; }
+ .topbar-left h2, .top-bar h2 { font-size: 24px !important; }
+ .profile-panel { position: static !important; }
+ .content-layout, .student-layout, .main-grid { grid-template-columns: 1fr !important; }
+}
+@media(prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }

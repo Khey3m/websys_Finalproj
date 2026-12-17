@@ -1,0 +1,6 @@
+Options -Indexes
+DirectoryIndex login.php
+RedirectMatch 404 /(?:\.git|\.private|\.portfolio-demo|database|tools|tests|config)(?:/|$)
+<FilesMatch "^(?:db|bootstrap|router)\.php$">
+    Require all denied
+</FilesMatch>

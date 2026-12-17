@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/bootstrap.php';
 require 'db.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -385,7 +385,7 @@ $stmt->close();
             box-shadow: 0 8px 18px rgba(17, 44, 112, 0.05);
         }
 
-   
+
 
 
         .form-grid {
@@ -486,7 +486,7 @@ $stmt->close();
             background: #111827;
             color: white;
         }
-        
+
         .export-section {
             background: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -499,13 +499,13 @@ $stmt->close();
             align-items: center;
             flex-wrap: wrap;
         }
-        
+
         .export-section label {
             font-weight: 600;
             color: var(--text-dark);
             font-size: 0.95rem;
         }
-        
+
         .export-section select {
             padding: 10px 14px;
             border: 1px solid var(--border);
@@ -514,7 +514,7 @@ $stmt->close();
             cursor: pointer;
             font-size: 0.9rem;
         }
-        
+
         .export-buttons {
             display: flex;
             gap: 10px;
@@ -525,12 +525,12 @@ $stmt->close();
             .page-shell {
                 grid-template-columns: 1fr;
             }
-            
+
             .export-section {
                 flex-direction: column;
                 align-items: stretch;
             }
-            
+
             .export-buttons {
                 margin-left: 0;
                 flex-direction: column;
@@ -665,34 +665,36 @@ $stmt->close();
                 grid-template-columns: 1fr;
                 gap: 15px;
             }
-            
+
             .profile-panel {
                 position: static;
                 order: -1; /* Show profile first on mobile */
             }
         }
     </style>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js" defer></script>
 </head>
 <script>
 let selectedStudentId = null;
 
 function loadStudent(id) {
     selectedStudentId = id;
-    
+
     // Remove selected class from all rows
     document.querySelectorAll('.student-row').forEach(row => {
         row.classList.remove('selected');
     });
-    
+
     // Add selected class to clicked row
     const clickedRow = document.querySelector(`[data-student-id="${id}"]`);
     if (clickedRow) {
         clickedRow.classList.add('selected');
     }
-    
+
     // Enable view profile button
     document.getElementById('viewProfileBtn').disabled = false;
-    
+
     // 1. Fetch the data from the server
     fetch('get_student.php?id=' + id)
         .then(response => response.json())
@@ -747,7 +749,7 @@ function doSort(column) {
     let currentUrl = new URL(window.location.href);
     let currentSort = currentUrl.searchParams.get('sort');
     let currentOrder = currentUrl.searchParams.get('order') || 'DESC';
-    
+
     if (currentSort === column) {
         // Toggle order if same column
         currentUrl.searchParams.set('order', currentOrder === 'ASC' ? 'DESC' : 'ASC');
@@ -756,13 +758,13 @@ function doSort(column) {
         currentUrl.searchParams.set('sort', column);
         currentUrl.searchParams.set('order', 'DESC');
     }
-    
+
     window.location.href = currentUrl.toString();
 }
 </script>
 <body>
         <?php include 'sidebar.php'; ?>
-        <main class="main-content">
+        <main class="main-content"><?php if (getenv('STUDENT_TRACK_DEMO') === '1'): ?><p class="demo-notice">Portfolio demo — fictional records only. Changes are saved in this isolated demo.</p><?php endif; ?>
             <section class="topbar">
                 <div class="topbar-left">
                     <h2>Student List</h2>
@@ -794,23 +796,23 @@ function doSort(column) {
                             <option value="">Select...</option>
                         </select>
                     </div>
-                    
+
                     <div class="export-buttons">
-                        <span class="export-text" onclick="exportData('pdf')" style="cursor: pointer; color: #007bff; text-decoration: underline;">
-                            📄 Export to Text
-                        </span>
+                        <button type="button" onclick="exportData('csv')">Export CSV</button>
+                        <button type="button" onclick="exportData('excel')">Spreadsheet XML</button>
+                        <button type="button" onclick="exportData('pdf')">Text report</button>
                     </div>
                 </div>
             </section>
-            
+
             <script>
                 function updateFilterOptions() {
                     const filterType = document.getElementById('filterType').value;
                     const filterValue = document.getElementById('filterValue');
-                    
+
                     filterValue.style.display = filterType === 'all' ? 'none' : 'block';
                     filterValue.innerHTML = '<option value="">Select...</option>';
-                    
+
                     let options = [];
                     switch(filterType) {
                         case 'year':
@@ -823,7 +825,7 @@ function doSort(column) {
                             options = ['Enrolled', 'In-Progress', 'Dropped'];
                             break;
                     }
-                    
+
                     options.forEach(opt => {
                         const el = document.createElement('option');
                         el.value = opt;
@@ -831,13 +833,13 @@ function doSort(column) {
                         filterValue.appendChild(el);
                     });
                 }
-                
+
                 function exportData(format) {
                     const filterType = document.getElementById('filterType').value;
                     const filterValue = document.getElementById('filterValue').value;
-                    
+
                     let url = 'export_students.php?format=' + format;
-                    
+
                     if (filterType !== 'all') {
                         if (!filterValue) {
                             alert('Please select a ' + filterType);
@@ -845,7 +847,7 @@ function doSort(column) {
                         }
                         url += '&filter_type=' + filterType + '&filter_value=' + encodeURIComponent(filterValue);
                     }
-                    
+
                     window.location.href = url;
                 }
             </script>

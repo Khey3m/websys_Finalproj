@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/bootstrap.php';
 require 'db.php';
 if (!isset($_SESSION['user_id'])) { header('Location: login.php'); exit(); }
 
@@ -35,7 +35,7 @@ if ($search) {
 // Update Logic
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_student'])) {
     $id = (int)$_POST['student_id'];
-    
+
     // Sanitize all inputs
     $fullname = sanitize_input($_POST['fullname'] ?? '');
     $email = sanitize_input($_POST['email'] ?? '');
@@ -50,52 +50,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_student'])) {
     $year = sanitize_input($_POST['year'] ?? '');
     $status = sanitize_input($_POST['status'] ?? '');
     $bio = sanitize_input($_POST['bio'] ?? '');
-    
+
     // Validate age
     if (!validate_age($age)) {
         echo "<script>alert('Invalid age. Please enter a value between 1 and 119.');</script>";
         exit();
     }
-    
+
     // Validate contact number
     if (!validate_contact_number($contact_no)) {
         echo "<script>alert('Invalid contact number format.');</script>";
         exit();
     }
-    
+
     // Validate email
     if (!validate_email($email)) {
         echo "<script>alert('Invalid email format.');</script>";
         exit();
     }
-    
+
     // Handle course (Others option)
     if ($course === 'Others' && !empty($_POST['course_manual'])) {
         $course = sanitize_input($_POST['course_manual']);
     }
-    
+
     // Verify ownership before updating
     $verify_stmt = $conn->prepare("SELECT id FROM students WHERE id = ? AND user_id = ?");
     $verify_stmt->bind_param("ii", $id, $_SESSION['user_id']);
     $verify_stmt->execute();
     if ($verify_stmt->get_result()->num_rows === 0) {
-        echo "<script>alert('Unauthorized access.');</script>";
+        http_response_code(403); echo "Access denied";
         exit();
     }
     $verify_stmt->close();
-    
-    $stmt = $conn->prepare("UPDATE students SET 
-        fullname=?, email=?, birthdate=?, age=?, sex=?, civil_status=?, 
-        nationality=?, address=?, contact_no=?, course=?, year=?, status=?, bio=? 
+
+    $stmt = $conn->prepare("UPDATE students SET
+        fullname=?, email=?, birthdate=?, age=?, sex=?, civil_status=?,
+        nationality=?, address=?, contact_no=?, course=?, year=?, status=?, bio=?
         WHERE id=? AND user_id=?");
-    $stmt->bind_param("sssissssssssii", 
+    $stmt->bind_param("sssisssssssssii",
         $fullname, $email, $birthdate, $age,
         $sex, $civil_status, $nationality, $address,
         $contact_no, $course, $year, $status, $bio, $id, $_SESSION['user_id']
     );
     if ($stmt->execute()) {
         echo "<script>alert('Student information updated successfully!');</script>";
-        header("Location: profile.php?id=" . $id); 
+        header("Location: profile.php?id=" . $id);
         exit();
     } else {
         echo "<script>alert('Error updating student.');</script>";
@@ -106,17 +106,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_student'])) {
 // Delete Logic
 if (isset($_POST['delete_student'])) {
     $id = (int)$_POST['student_id'];
-    
+
     // Verify ownership before deleting
     $verify_stmt = $conn->prepare("SELECT id FROM students WHERE id = ? AND user_id = ?");
     $verify_stmt->bind_param("ii", $id, $_SESSION['user_id']);
     $verify_stmt->execute();
     if ($verify_stmt->get_result()->num_rows === 0) {
-        echo "<script>alert('Unauthorized access.');</script>";
+        http_response_code(403); echo "Access denied";
         exit();
     }
     $verify_stmt->close();
-    
+
     $stmt = $conn->prepare("DELETE FROM students WHERE id = ? AND user_id = ?");
     $stmt->bind_param("ii", $id, $_SESSION['user_id']);
     if ($stmt->execute()) {
@@ -132,45 +132,39 @@ if (isset($_POST['delete_student'])) {
 // Document Upload Logic
 if (isset($_FILES['document']) && isset($_POST['student_id'])) {
     $student_id = (int)$_POST['student_id'];
-    
+
     // Verify ownership
     $verify_stmt = $conn->prepare("SELECT id FROM students WHERE id = ? AND user_id = ?");
     $verify_stmt->bind_param("ii", $student_id, $_SESSION['user_id']);
     $verify_stmt->execute();
     if ($verify_stmt->get_result()->num_rows === 0) {
-        echo "<script>alert('Unauthorized access.');</script>";
+        http_response_code(403); echo "Access denied";
         exit();
     }
     $verify_stmt->close();
-    
+
     $file = $_FILES['document'];
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        http_response_code(400);
+        exit('The document could not be uploaded. Please try again.');
+    }
     $allowed_ext = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
     $max_size = 5 * 1024 * 1024; // 5MB
-    
+
     // Validate file
     $file_ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     if (!in_array($file_ext, $allowed_ext)) {
         echo "<script>alert('Invalid file type. Only PDF, DOC, DOCX, XLS, XLSX allowed.');</script>";
+    } elseif (!in_array((new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']), ['application/pdf', 'application/msword', 'application/vnd.ms-excel', 'application/zip', 'application/x-ole-storage', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], true)) {
+        echo "<script>alert('The document content does not match an accepted document type.');</script>";
     } elseif ($file['size'] > $max_size) {
         echo "<script>alert('File size exceeds 5MB limit.');</script>";
     } elseif ($file['error'] !== UPLOAD_ERR_OK) {
         echo "<script>alert('Upload error. Please try again.');</script>";
     } else {
-        // Create upload directory if not exists
-        $upload_dir = 'uploads/student_docs/student_' . $student_id;
-        if (!is_dir('uploads/student_docs')) {
-            mkdir('uploads/student_docs', 0755, true);
-        }
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0755, true);
-        }
-        
         // Generate unique filename
-        $filename = time() . '_' . sanitize_input(basename($file['name']));
-        $filepath = $upload_dir . '/' . $filename;
-        
-        // Move uploaded file
-        if (move_uploaded_file($file['tmp_name'], $filepath)) {
+        $filename = bin2hex(random_bytes(12)) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($file['name']));
+        if (student_document_store($conn, $student_id, (int)$_SESSION['user_id'], $filename, $file['tmp_name'])) {
             echo "<script>alert('Document uploaded successfully!'); window.location.href='profile.php?id=" . $student_id . "';</script>";
             exit();
         } else {
@@ -183,20 +177,18 @@ if (isset($_FILES['document']) && isset($_POST['student_id'])) {
 if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
     $student_id = (int)$_POST['student_id'];
     $doc_name = basename($_POST['doc_name']);
-    
+
     // Verify ownership
     $verify_stmt = $conn->prepare("SELECT id FROM students WHERE id = ? AND user_id = ?");
     $verify_stmt->bind_param("ii", $student_id, $_SESSION['user_id']);
     $verify_stmt->execute();
     if ($verify_stmt->get_result()->num_rows === 0) {
-        echo "<script>alert('Unauthorized access.');</script>";
+        http_response_code(403); echo "Access denied";
         exit();
     }
     $verify_stmt->close();
-    
-    $filepath = 'uploads/student_docs/student_' . $student_id . '/' . $doc_name;
-    
-    if (file_exists($filepath) && unlink($filepath)) {
+
+    if (student_document_delete($conn, $student_id, (int)$_SESSION['user_id'], $doc_name)) {
         echo "<script>alert('Document deleted successfully!'); window.location.href='profile.php?id=" . $student_id . "';</script>";
         exit();
     } else {
@@ -213,9 +205,9 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
     <link rel="stylesheet" href="style.css">
     <style>
         :root { --primary: #4f46e5; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --text-light: #64748b; --border: #e2e8f0; }
-        
+
         .main-content { padding: 2rem; }
-        
+
         /* The "Flashcard" Card */
         .profile-container {
             background: var(--card);
@@ -235,7 +227,7 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
         /* Avatar & Title */
         .profile-hero { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2rem; }
         .avatar { width: 80px; height: 80px; background: #e0e7ff; color: var(--primary); font-size: 2rem; font-weight: bold; display: grid; place-items: center; border-radius: 16px; }
-        
+
         /* Grid Layout */
         .data-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
         .data-item { display: flex; flex-direction: column; gap: 0.3rem; }
@@ -246,20 +238,20 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
         .btn-action { padding: 0.8rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; }
         .btn-primary { background: var(--primary); color: white; }
         .btn-secondary { background: var(--border); color: var(--text); }
-        
+
         /* Form Inputs */
         input, textarea, select { width: 100%; padding: 0.8rem; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; }
-        
+
         /* Documents Section */
         .documents-section { margin-top: 2.5rem; border-top: 2px solid var(--border); padding-top: 2rem; }
         .docs-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
         .docs-header h3 { margin: 0; color: var(--text); }
-        
+
         .upload-area { background: #f5f7ff; border: 2px dashed var(--primary); border-radius: 12px; padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.3s; }
         .upload-area:hover { background: #eeefff; border-color: #2d3dd9; }
         .upload-area input[type="file"] { display: none; }
         .upload-area p { margin: 0.5rem 0; color: var(--text-light); font-size: 0.9rem; }
-        
+
         .docs-list { margin-top: 1.5rem; }
         .doc-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #f8f9fa; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 0.8rem; }
         .doc-info { flex: 1; }
@@ -272,16 +264,18 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
         .btn-delete { background: #e74c3c; color: white; }
         .btn-delete:hover { background: #c0392b; }
         .no-docs { text-align: center; padding: 2rem; color: var(--text-light); }
-        
+
         .form-row { display: flex; gap: 1rem; }
         .form-row > div { flex: 1; }
     </style>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
 
     <?php include 'sidebar.php'; ?>
 
-    <main class="main-content">
+    <main class="main-content"><?php if (getenv('STUDENT_TRACK_DEMO') === '1'): ?><p class="demo-notice">Portfolio demo — fictional records only. Changes are saved in this isolated demo.</p><?php endif; ?>
         <div class="profile-container">
             <div class="profile-header">
                 <h2>Student Profile</h2>
@@ -301,7 +295,7 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                 </div>
             <?php else: ?>
                 <input type="hidden" name="student_id" value="<?php echo $student['id']; ?>">
-                
+
                 <div id="view-mode">
                     <div class="profile-hero">
                         <div class="avatar"><?php echo strtoupper(substr($student['fullname'], 0, 1)); ?></div>
@@ -326,13 +320,13 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                         <div class="data-item" style="grid-column: span 2;"><span class="data-label">Bio</span><span class="data-value"><?php echo nl2br(htmlspecialchars($student['bio'])); ?></span></div>
                         <?php endif; ?>
                     </div>
-                    
+
                     <div style="margin-top:2rem">
                         <button class="btn-action btn-primary" onclick="toggleEdit()">Edit Information</button>
                     </div>
                 </div>
 
-                <form id="edit-mode" method="POST" style="display:none;">
+                <form id="edit-mode" method="POST" style="display:none;"><?php echo csrf_field(); ?>
                     <input type="hidden" name="student_id" value="<?php echo $student['id']; ?>">
                     <div class="data-grid">
                         <div class="data-item">
@@ -390,8 +384,8 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                                 <option value="Others" <?php echo !in_array($student['course'],['BSA','BSIT','CBM','BSCE','BSED','CAS'])?'selected':''; ?>>Others</option>
                             </select>
                             <?php $isOther = !in_array($student['course'],['BSA','BSIT','CBM','BSCE','BSED','CAS']); ?>
-                            <input type="text" name="course_manual" id="edit_course_manual" placeholder="Enter course" 
-                                style="display:<?php echo $isOther?'block':'none'; ?>; margin-top:5px;" 
+                            <input type="text" name="course_manual" id="edit_course_manual" placeholder="Enter course"
+                                style="display:<?php echo $isOther?'block':'none'; ?>; margin-top:5px;"
                                 value="<?php echo $isOther?htmlspecialchars($student['course']):''; ?>">
                         </div>
                         <div class="data-item">
@@ -425,14 +419,14 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                         <button type="button" class="btn-action btn-secondary" onclick="toggleEdit()">Cancel</button>
                     </div>
                 </form>
-                
+
                 <!-- Documents Section -->
                 <div class="documents-section">
                     <div class="docs-header">
                         <h3>📄 Student Documents</h3>
                     </div>
-                    
-                    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+
+                    <form method="POST" enctype="multipart/form-data" id="uploadForm"><?php echo csrf_field(); ?>
                         <input type="hidden" name="student_id" value="<?php echo $student['id']; ?>">
                         <div class="upload-area" onclick="document.getElementById('docInput').click();">
                             <p><strong>📤 Click or drag documents here</strong></p>
@@ -440,27 +434,12 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                             <input type="file" id="docInput" name="document" accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="handleFileSelect()">
                         </div>
                     </form>
-                    
+
                     <div class="docs-list" id="docsList">
                         <?php
                             // List uploaded documents for this student
-                            $docs_dir = 'uploads/student_docs';
-                            $student_docs_dir = $docs_dir . '/student_' . $student['id'];
-                            $doc_files = [];
-                            
-                            if (is_dir($student_docs_dir)) {
-                                $files = scandir($student_docs_dir);
-                                foreach ($files as $file) {
-                                    if ($file !== '.' && $file !== '..') {
-                                        $doc_files[] = [
-                                            'name' => $file,
-                                            'size' => filesize($student_docs_dir . '/' . $file),
-                                            'date' => date('M d, Y', filemtime($student_docs_dir . '/' . $file))
-                                        ];
-                                    }
-                                }
-                            }
-                            
+                            $doc_files = student_documents_list($conn, (int)$student['id'], (int)$_SESSION['user_id']);
+
                             if (empty($doc_files)):
                         ?>
                             <div class="no-docs">
@@ -482,8 +461,8 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                         <?php endif; ?>
                     </div>
                 </div>
-                
-                <form method="POST" onsubmit="return confirm('Are you sure you want to delete this student?');" style="margin-top:2rem;">
+
+                <form method="POST" onsubmit="return confirm('Are you sure you want to delete this student?');" style="margin-top:2rem;"><?php echo csrf_field(); ?>
                     <input type="hidden" name="student_id" value="<?php echo $student['id']; ?>">
                     <button type="submit" name="delete_student" class="btn-action" style="background:#ef4444; color:white;">Delete Student</button>
                 </form>
@@ -498,7 +477,7 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
             v.style.display = (v.style.display === 'none') ? 'block' : 'none';
             e.style.display = (e.style.display === 'none') ? 'block' : 'none';
         }
-        
+
         function calcAge(prefix) {
             const birthdate = document.getElementById(prefix + '_birthdate').value;
             if (birthdate) {
@@ -512,7 +491,7 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                 document.getElementById(prefix + '_age').value = age;
             }
         }
-        
+
         function toggleCourseInput(prefix) {
             const select = document.getElementById(prefix + '_course');
             const manual = document.getElementById(prefix + '_course_manual');
@@ -522,13 +501,13 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                 manual.style.display = 'none';
             }
         }
-        
+
         function handleFileSelect() {
             const fileInput = document.getElementById('docInput');
             const file = fileInput.files[0];
-            
+
             if (!file) return;
-            
+
             // Validate file size (5MB max)
             const maxSize = 5 * 1024 * 1024;
             if (file.size > maxSize) {
@@ -536,30 +515,32 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                 fileInput.value = '';
                 return;
             }
-            
+
             // Validate file type
-            const allowedTypes = ['application/pdf', 'application/msword', 
+            const allowedTypes = ['application/pdf', 'application/msword',
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 'application/vnd.ms-excel',
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
-            
+
             if (!allowedTypes.includes(file.type)) {
                 alert('Only PDF, DOC, DOCX, XLS, XLSX files are allowed');
                 fileInput.value = '';
                 return;
             }
-            
+
             // Submit the form
             document.getElementById('uploadForm').submit();
         }
-        
+
         function deleteDocument(studentId, fileName) {
             if (confirm('Delete this document?')) {
                 const form = document.createElement('form');
                 form.method = 'POST';
-                form.innerHTML = '<input type="hidden" name="student_id" value="' + studentId + '">' +
+                const csrf = document.querySelector('input[name="csrf_token"]').cloneNode();
+                form.appendChild(csrf);
+                form.insertAdjacentHTML('beforeend', '<input type="hidden" name="student_id" value="' + studentId + '">' +
                                 '<input type="hidden" name="delete_doc" value="1">' +
-                                '<input type="hidden" name="doc_name" value="' + fileName.replace(/"/g, '&quot;') + '">';
+                                '<input type="hidden" name="doc_name" value="' + fileName.replace(/"/g, '&quot;') + '">');
                 document.body.appendChild(form);
                 form.submit();
             }

@@ -1,6 +1,11 @@
 <?php
+require_once __DIR__ . '/bootstrap.php';
 // PHP Logic to handle the form submission (Server-side)
 require 'db.php'; // Make sure db.php connects successfully
+if (getenv('STUDENT_TRACK_PUBLIC_DEMO') === '1') {
+    http_response_code(403);
+    exit('This fictional demo uses the reviewer accounts shown on the sign-in page. Public account creation is disabled.');
+}
 
 if (isset($_POST['create_user'])) {
     $username = sanitize_input($_POST['username'] ?? '');
@@ -30,7 +35,7 @@ if (isset($_POST['create_user'])) {
         } else {
             $stmt_insert = $conn->prepare("INSERT INTO users (username, email, password) VALUES (?, ?, ?)");
             $stmt_insert->bind_param("sss", $username, $email, $password);
-            
+
             if ($stmt_insert->execute()) {
                 echo "<script>alert('Account created successfully!'); window.location.href='login.php';</script>";
             } else {
@@ -49,7 +54,7 @@ if (isset($_POST['create_user'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Track - Create Account</title>
-    
+
     <style>
         :root {
             --primary-blue: #1c39b9; /* Sidebar start */
@@ -185,27 +190,29 @@ if (isset($_POST['create_user'])) {
         }
     </style>
         <link rel="stylesheet" href="style.css">
-    </head>
+    <link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js" defer></script>
+</head>
     <body>
     <main>
         <section class="auth-card">
             <div class="brand-logo">
                 <h1>Student<br><span class="track-part">Track</span></h1>
             </div>
-            
+
             <p>Create your account and start tracking progress quickly.</p>
 
-            <form method="POST" action="creatuser.php">
+            <form method="POST" action="creatuser.php"><?php echo csrf_field(); ?>
                 <div class="form-group">
                     <label class="form-label" for="email">Email</label>
                     <input class="form-input" type="email" id="email" name="email" placeholder="e.g. @gmail.com" required autocomplete="email">
                 </div>
-                
+
                 <div class="form-group">
                     <label class="form-label" for="username">Username</label>
                     <input class="form-input" type="text" id="username" name="username" placeholder="Choose a username" required autocomplete="username">
                 </div>
-                
+
                 <div class="form-group">
                     <label class="form-label" for="password">Password</label>
                     <input class="form-input" type="password" id="password" name="password" placeholder="At least 8 chars,Uppercase,number,special  " required autocomplete="new-password">
@@ -214,12 +221,12 @@ if (isset($_POST['create_user'])) {
                 <div class="actions">
                     <button type="submit" name="create_user" class="btn-primary">Create Account</button>
                 </div>
-                
+
                 <div class="actions">
                     <a href="login.php" class="secondary-link">Already have an account? Log in</a>
                 </div>
             </form>
-            
+
             <div class="footer-note">Secure local account storage for demo purposes.</div>
         </section>
     </main>

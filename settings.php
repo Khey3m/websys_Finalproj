@@ -1,9 +1,13 @@
 <?php
-session_start();
+require_once __DIR__ . '/bootstrap.php';
 require 'db.php';
 if (!isset($_SESSION['user_id'])) {
     header('Location: login.php');
     exit();
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && getenv('STUDENT_TRACK_PUBLIC_DEMO') === '1') {
+    http_response_code(403);
+    exit('Account settings are read-only in the public fictional demo.');
 }
 
 $message = '';
@@ -53,7 +57,7 @@ if (isset($_POST['change_password'])) {
     $current_password = $_POST['current_password'] ?? '';
     $new_password = $_POST['new_password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
-    
+
     // Validate current password
     if (empty($current_password) || empty($new_password) || empty($confirm_password)) {
         $message = 'All password fields are required.';
@@ -76,6 +80,7 @@ if (isset($_POST['change_password'])) {
         $q = $conn->prepare('UPDATE users SET password = ? WHERE id = ?');
         $q->bind_param('si', $hashed_password, $_SESSION['user_id']);
         if ($q->execute()) {
+            session_regenerate_id(true);
             $message = 'Password changed successfully.';
             $message_type = 'success';
         } else {
@@ -105,7 +110,7 @@ if (isset($_POST['change_password'])) {
             --accent: #3e4ce5;
             --accent-soft: rgba(62, 76, 229, 0.14);
         }
-        
+
 
         html, body {
             margin: 0;
@@ -256,7 +261,7 @@ if (isset($_POST['change_password'])) {
             border-radius: 34px;
             padding: 28px;
             box-shadow: 0 20px 40px rgba(17, 44, 112, 0.08);
-        } 
+        }
 
         .panel-title {
             margin: 0 0 20px;
@@ -354,7 +359,7 @@ if (isset($_POST['change_password'])) {
             box-shadow: 0 20px 30px rgba(62, 76, 229, 0.18);
         }
 
-   
+
 
         .profile-card {
             background: linear-gradient(180deg, #e8e8ff 0%, #f8f9ff 100%);
@@ -537,21 +542,17 @@ if (isset($_POST['change_password'])) {
         }
     </style>
     <link rel="stylesheet" href="assets/css/common.css">
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
         <?php include 'sidebar.php'; ?>
 
-        <main class="main-content">
+        <main class="main-content"><?php if (getenv('STUDENT_TRACK_DEMO') === '1'): ?><p class="demo-notice">Portfolio demo — fictional records only. Changes are saved in this isolated demo.</p><?php endif; ?>
             <section class="topbar">
                 <div class="topbar-left">
                     <h2>Settings</h2>
                     <p>Update your account and preferences.</p>
-                </div>
-                <!-- topbar controls -->
-                    <div class="search-box">
-                        <input type="search" placeholder="Search options">
-                        <button type="button">🔍</button>
-                    </div>
                 </div>
             </section>
 
@@ -562,7 +563,7 @@ if (isset($_POST['change_password'])) {
                         <?php echo htmlspecialchars($message); ?>
                     </div>
                 <?php endif; ?>
-                <form method="POST" class="form-grid" style="max-width:760px">
+                <form method="POST" class="form-grid" style="max-width:760px"><?php echo csrf_field(); ?>
                     <div class="form-row single">
                         <div>
                             <label class="form-label" for="settings-email">Email</label>
@@ -575,12 +576,6 @@ if (isset($_POST['change_password'])) {
                             <input id="settings-username" name="username" class="form-input" type="text" value="<?php echo htmlspecialchars($user['username'] ?? ''); ?>">
                         </div>
                     </div>
-                    <div class="form-row single">
-                        <div>
-                            <label class="form-label" for="settings-notes">Admin Notes</label>
-                            <textarea id="settings-notes" class="form-textarea" placeholder="Add notes or preferences"></textarea>
-                        </div>
-                    </div>
                     <div style="margin-top:12px">
                         <button class="button-primary" type="submit" name="save_settings">Save Settings</button>
                     </div>
@@ -590,7 +585,7 @@ if (isset($_POST['change_password'])) {
             <!-- Password Change Section -->
             <section class="form-panel" style="margin-top:24px">
                 <h2 class="panel-title">Change Password</h2>
-                <form method="POST" class="form-grid" style="max-width:760px">
+                <form method="POST" class="form-grid" style="max-width:760px"><?php echo csrf_field(); ?>
                     <div class="form-row single">
                         <div>
                             <label class="form-label" for="current-password">Current Password</label>
@@ -600,7 +595,7 @@ if (isset($_POST['change_password'])) {
                     <div class="form-row">
                         <div>
                             <label class="form-label" for="new-password">New Password</label>
-                            <input id="new-password" name="new_password" class="form-input" type="password" placeholder="Enter new password (min 6 characters)" required>
+                            <input id="new-password" name="new_password" class="form-input" type="password" placeholder="Enter new password (min 8 characters)" required>
                         </div>
                         <div>
                             <label class="form-label" for="confirm-password">Confirm Password</label>
