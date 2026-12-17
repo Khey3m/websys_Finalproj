@@ -1,11 +1,27 @@
 <?php
 declare(strict_types=1);
 
+set_exception_handler(function (Throwable $error): void {
+    error_log('Student Track request failed: ' . get_class($error) . ' code ' . $error->getCode());
+    if (PHP_SAPI === 'cli') { fwrite(STDERR, "Operation failed. Review the configuration and try again.\n"); exit(1); }
+    if (ob_get_level()) ob_clean();
+    $duplicate = ($error instanceof mysqli_sql_exception && $error->getCode() === 1062)
+        || ($error instanceof PDOException && $error->getCode() === '23505');
+    http_response_code($duplicate ? 409 : 500);
+    echo 'The request could not be completed. A record may already exist, or storage may be unavailable. Refresh before retrying.';
+});
+
 if (PHP_SAPI !== 'cli') {
     ob_start();
     ini_set('session.use_strict_mode', '1');
     session_name('student_track');
-    session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax', 'path' => '/']);
+    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (getenv('STUDENT_TRACK_TRUST_PROXY') === '1' && strtolower(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]) === 'https');
+    session_set_cookie_params(['httponly' => true, 'secure' => $secure, 'samesite' => 'Lax', 'path' => '/']);
+    if (getenv('STUDENT_TRACK_DB_DRIVER') === 'pgsql') {
+        require_once __DIR__ . '/lib/Postgres.php';
+        session_set_save_handler(new StudentTrackPgSessions(student_track_pg_connect()), true);
+    }
     session_start();
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
@@ -17,14 +33,6 @@ if (PHP_SAPI !== 'cli') {
         exit('Your form expired or could not be verified. Reload the page and try again.');
     }
 }
-
-set_exception_handler(function (Throwable $error): void {
-    error_log('Student Track request failed: ' . get_class($error) . ' code ' . $error->getCode());
-    if (PHP_SAPI === 'cli') { fwrite(STDERR, "Operation failed. Review the configuration and try again.\n"); exit(1); }
-    if (ob_get_level()) ob_clean();
-    http_response_code($error instanceof mysqli_sql_exception && $error->getCode() === 1062 ? 409 : 500);
-    echo 'The request could not be completed. A record may already exist, or storage may be unavailable. Refresh before retrying.';
-});
 
 function csrf_field(): string { return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') . '">'; }
 function sanitize_input($value): string { return trim((string)$value); }

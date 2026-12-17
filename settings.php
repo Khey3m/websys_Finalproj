@@ -5,6 +5,10 @@ if (!isset($_SESSION['user_id'])) {
     header('Location: login.php');
     exit();
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && getenv('STUDENT_TRACK_PUBLIC_DEMO') === '1') {
+    http_response_code(403);
+    exit('Account settings are read-only in the public fictional demo.');
+}
 
 $message = '';
 $message_type = ''; // 'success' or 'error'

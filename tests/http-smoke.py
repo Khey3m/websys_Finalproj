@@ -73,7 +73,7 @@ class DemoChecks(unittest.TestCase):
         self.assertEqual(self.client.request('/download_document.php?student_id=4&file=test.pdf')[0],403)
     def test_08_private_source_and_storage_not_public(self):
         for path in ['/.git/config','/database/schema.sql','/tools/setup-demo.php','/bootstrap.php','/db.php','/.private/student_docs/student_1/test.pdf','/.portfolio-demo/mysql-error.log']:
-            self.assertEqual(self.client.request(path)[0],404,path)
+            self.assertIn(self.client.request(path)[0],(403,404),path)
     def test_09_exports_preserve_ownership_and_real_formats(self):
         for fmt, content_type in [('csv','text/csv'),('excel','application/xml'),('pdf','text/plain')]:
             code,body,headers=self.client.request('/export_students.php?format='+fmt)
@@ -122,4 +122,5 @@ class DemoChecks(unittest.TestCase):
         self.assertEqual(client.request('/logout.php',{'csrf_token':token})[0],200)
         self.assertEqual(client.request('/get_student.php?id=4')[0],401)
 
-unittest.main(verbosity=2)
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

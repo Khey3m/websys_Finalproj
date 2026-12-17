@@ -126,6 +126,9 @@ if (isset($_POST['login'])) {
             <h1>Student<span class="track-part">Track</span></h1>
         </div>
         <p>Sign in to continue to your student tracking dashboard.</p>
+        <?php if (getenv('STUDENT_TRACK_PUBLIC_DEMO') === '1'): ?>
+        <p><strong>Fictional portfolio demo</strong><br>Username: <code>reviewer</code><br>Password: <code>PortfolioDemo!42</code><br>Use fictional records and sample documents only. This is a shared demo workspace.</p>
+        <?php endif; ?>
 
         <form method="POST" action="login.php"><?php echo csrf_field(); ?>
             <div class="form-group">
@@ -142,7 +145,11 @@ if (isset($_POST['login'])) {
         </form>
 
         <div class="actions">
+            <?php if (getenv('STUDENT_TRACK_PUBLIC_DEMO') !== '1'): ?>
             <a href="creatuser.php" class="secondary-link">Create an account</a>
+            <?php else: ?>
+            <p>Account settings are read-only in this demo.</p>
+            <?php endif; ?>
         </div>
     </div>
 

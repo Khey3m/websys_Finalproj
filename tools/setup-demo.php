@@ -1,8 +1,14 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/db.php';
-if (!str_starts_with(getenv('STUDENT_TRACK_DB_NAME'), 'student_track_portfolio')) throw new RuntimeException('Use an isolated portfolio database.');
-$conn->multi_query(file_get_contents(dirname(__DIR__) . '/database/schema.sql'));
+$project = getenv('STUDENT_TRACK_DEMO_SEED_PROJECT_REF') ?: '';
+$host = getenv('STUDENT_TRACK_DB_HOST') ?: '';
+$projectMatches = preg_match('/^[a-z]{20}$/', $project)
+    && ($host === "db.$project.supabase.co" || (str_ends_with($host,'.pooler.supabase.com') && str_ends_with(getenv('STUDENT_TRACK_DB_USER') ?: '',".$project")));
+if (!str_starts_with(getenv('STUDENT_TRACK_DB_NAME'), 'student_track_portfolio')
+    && !(getenv('STUDENT_TRACK_DB_DRIVER') === 'pgsql' && $projectMatches)) throw new RuntimeException('Use an isolated portfolio database.');
+$schema = getenv('STUDENT_TRACK_DB_DRIVER') === 'pgsql' ? 'postgres.sql' : 'schema.sql';
+if (getenv('STUDENT_TRACK_SKIP_SCHEMA_SETUP') !== '1') $conn->multi_query(file_get_contents(dirname(__DIR__) . '/database/' . $schema));
 do { if ($result = $conn->store_result()) $result->free(); } while ($conn->more_results() && $conn->next_result());
 if ((int)$conn->query('SELECT COUNT(*) FROM users')->fetch_row()[0] > 0) { echo "Existing records preserved. No reset performed.\n"; exit; }
 $conn->begin_transaction();

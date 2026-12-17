@@ -2,6 +2,10 @@
 require_once __DIR__ . '/bootstrap.php';
 // PHP Logic to handle the form submission (Server-side)
 require 'db.php'; // Make sure db.php connects successfully
+if (getenv('STUDENT_TRACK_PUBLIC_DEMO') === '1') {
+    http_response_code(403);
+    exit('This fictional demo uses the reviewer accounts shown on the sign-in page. Public account creation is disabled.');
+}
 
 if (isset($_POST['create_user'])) {
     $username = sanitize_input($_POST['username'] ?? '');

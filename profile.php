@@ -162,19 +162,9 @@ if (isset($_FILES['document']) && isset($_POST['student_id'])) {
     } elseif ($file['error'] !== UPLOAD_ERR_OK) {
         echo "<script>alert('Upload error. Please try again.');</script>";
     } else {
-        // Create upload directory if not exists
-        $upload_dir = private_documents_path($student_id);
-
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0755, true);
-        }
-
         // Generate unique filename
         $filename = bin2hex(random_bytes(12)) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($file['name']));
-        $filepath = $upload_dir . '/' . $filename;
-
-        // Move uploaded file
-        if (move_uploaded_file($file['tmp_name'], $filepath)) {
+        if (student_document_store($conn, $student_id, (int)$_SESSION['user_id'], $filename, $file['tmp_name'])) {
             echo "<script>alert('Document uploaded successfully!'); window.location.href='profile.php?id=" . $student_id . "';</script>";
             exit();
         } else {
@@ -198,9 +188,7 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
     }
     $verify_stmt->close();
 
-    $filepath = private_documents_path($student_id) . '/' . $doc_name;
-
-    if (file_exists($filepath) && unlink($filepath)) {
+    if (student_document_delete($conn, $student_id, (int)$_SESSION['user_id'], $doc_name)) {
         echo "<script>alert('Document deleted successfully!'); window.location.href='profile.php?id=" . $student_id . "';</script>";
         exit();
     } else {
@@ -450,21 +438,7 @@ if (isset($_POST['delete_doc']) && isset($_POST['student_id'])) {
                     <div class="docs-list" id="docsList">
                         <?php
                             // List uploaded documents for this student
-                            $student_docs_dir = private_documents_path((int)$student['id']);
-                            $doc_files = [];
-
-                            if (is_dir($student_docs_dir)) {
-                                $files = scandir($student_docs_dir);
-                                foreach ($files as $file) {
-                                    if ($file !== '.' && $file !== '..') {
-                                        $doc_files[] = [
-                                            'name' => $file,
-                                            'size' => filesize($student_docs_dir . '/' . $file),
-                                            'date' => date('M d, Y', filemtime($student_docs_dir . '/' . $file))
-                                        ];
-                                    }
-                                }
-                            }
+                            $doc_files = student_documents_list($conn, (int)$student['id'], (int)$_SESSION['user_id']);
 
                             if (empty($doc_files)):
                         ?>

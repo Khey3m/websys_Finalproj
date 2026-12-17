@@ -3,6 +3,67 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: student_track_portfolio_ci
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      STUDENT_TRACK_DB_DRIVER: pgsql
+      STUDENT_TRACK_DB_HOST: 127.0.0.1
+      STUDENT_TRACK_DB_PORT: '5432'
+      STUDENT_TRACK_DB_NAME: student_track_portfolio_ci
+      STUDENT_TRACK_DB_USER: student_track_app
+      STUDENT_TRACK_DB_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      STUDENT_TRACK_DB_SSLMODE: disable
+      STUDENT_TRACK_SKIP_SCHEMA_SETUP: '1'
+      STUDENT_TRACK_DEMO: '1'
+      STUDENT_TRACK_PUBLIC_DEMO: '1'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGDATABASE: student_track_portfolio_ci
+      PGUSER: postgres
+      PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli,pdo_pgsql,fileinfo
+          coverage: none
+      - name: Prepare isolated PostgreSQL schema and restricted application login
+        run: |
+          psql -v ON_ERROR_STOP=1 -f database/postgres.sql
+          psql -v ON_ERROR_STOP=1 -f database/demo-limits.sql
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          \getenv app_password STUDENT_TRACK_DB_PASSWORD
+          ALTER ROLE student_track_app LOGIN PASSWORD :'app_password';
+          SQL
+          php tools/setup-demo.php
+          psql -v ON_ERROR_STOP=1 -f tests/postgres-access.sql
+      - name: Verify two PHP instances and process restart
+        run: python3 tests/postgres-cloud.py
+      - name: Verify the PHP container against PostgreSQL
+        run: |
+          docker build --tag student-track-portfolio .
+          docker run -d --name student-track --network host \
+            -e STUDENT_TRACK_DB_HOST -e STUDENT_TRACK_DB_PORT -e STUDENT_TRACK_DB_NAME \
+            -e STUDENT_TRACK_DB_USER -e STUDENT_TRACK_DB_PASSWORD -e STUDENT_TRACK_DB_SSLMODE \
+            student-track-portfolio
+          trap 'docker logs student-track; docker stop student-track' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --silent --fail http://127.0.0.1/login.php > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail --location http://127.0.0.1/ > /dev/null
+          python3 tests/http-smoke.py http://127.0.0.1
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
