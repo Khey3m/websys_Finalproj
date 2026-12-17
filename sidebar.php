@@ -127,7 +127,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
 
 <button class="menu-toggle" onclick="toggleSidebar()">☰ Menu</button>
 
-<nav class="sidebar" id="sidebar">
+<nav class="sidebar" id="sidebar" aria-label="Student Track navigation">
     <div class="brand">
         <span class="brand-icon">📚</span>
         <span class="brand-text">Student Track</span>

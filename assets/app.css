@@ -40,8 +40,8 @@ input, select, textarea { max-width: 100%; }
  body { display: block !important; }
  .main-content { width: 100% !important; margin-left: 0 !important; padding: 18px !important; }
  .menu-toggle { display: block !important; min-height: 48px; position: sticky; top: 0; z-index: 900; padding: 12px 18px; border: 0; text-align: left; background: #172b57; color: white; }
- .sidebar { left: -250px !important; width: 240px !important; }
- .sidebar.show { left: 0 !important; }
+ .sidebar { left: -250px !important; width: 240px !important; visibility: hidden; }
+ .sidebar.show { left: 0 !important; visibility: visible; }
  .sidebar.minimized .nav-text, .sidebar.minimized .brand-text { display: inline !important; }
  .sidebar.minimized .nav-item, .sidebar.minimized .brand { justify-content: start !important; }
  .sidebar-close { display: block; margin: 0 0 18px; border: 1px solid #ffffff50; border-radius: 5px; padding: 8px 12px; background: none; color: white; }
